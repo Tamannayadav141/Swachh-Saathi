@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register Complaint</title>
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.css" />
+
+  <style>
+    #map {
+      height: 250px;
+      width: 1050px;
+      border-radius: 10px;
+      margin: 10px auto;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+  </style>
+</head>
+<body>
+
+  <main>
+    <!-- Map Section -->
+    <div id="map"></div>
+
+    <!-- Complaint Form -->
+    <form class="complaint-form" onsubmit="submitComplaint(event)">
+      <label for="image">Upload Image:</label>
+      <input type="file" id="image" accept="image/*" required />
+
+      <label for="desc">Description:</label>
+      <textarea id="desc" placeholder="Describe your complaint..." required></textarea>
+
+      <input type="hidden" id="address" name="address">
+      <p id="addressDisplay" style="font-weight: bold;"></p>
+
+      <button type="submit" class="btn-submit">Submit Complaint</button>
+    </form>
+  </main>
+
+  <!-- Bottom Navbar -->
+  <nav class="bottom-nav">
+    <a href="dashboard.html"><br>Home</a>
+    <a href="complaints.html" class="active"><br>Complaints</a>
+    
+  </nav>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
+
+  <script>
+    // Initialize map
+    const map = L.map('map').setView([25.4358, 81.8463], 16);
+
+    // Add tile layer
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19,
+  attribution: '&copy; OpenStreetMap contributors'
+}).addTo(map);
+    let marker;
+     let markerLat = null;
+      let markerLng = null;
+
+    // Add geocoder search bar (only one)
+    const geocoder = L.Control.geocoder({
+      defaultMarkGeocode: false
+    })
+      .on('markgeocode', function(e) {
+        const latlng = e.geocode.center;
+        const address = e.geocode.name;
+
+        // Remove previous marker if any
+        if (marker) map.removeLayer(marker);
+
+        // Add new marker
+        marker = L.marker(latlng).addTo(map);
+        map.setView(latlng, 15);
+          // Save coordinates
+         markerLat = latlng.lat;
+         markerLng = latlng.lng;
+
+
+        // Update hidden input and display paragraph
+        document.getElementById('address').value = address;
+        document.getElementById('addressDisplay').innerText =
+          "Selected Location: " + address;
+      })
+      .addTo(map);
+
+    // Complaint submission function
+    function submitComplaint(event) {
+      event.preventDefault();
+
+      const imageInput = document.getElementById('image');
+      const desc = document.getElementById('desc').value;
+      const address = document.getElementById('address').value || "Not selected";
+
+      const reader = new FileReader();
+      reader.onload = function() {
+        const imageData = reader.result;
+
+        const complaint = {
+          image: imageData,
+          desc: desc,
+          address: address,
+           lat: markerLat,
+           lng: markerLng,
+          date: new Date().toLocaleString()
+        };
+
+        // Retrieve existing complaints
+        let complaints = JSON.parse(localStorage.getItem("complaints")) || [];
+        complaints.push(complaint);
+
+        // Save updated list
+        localStorage.setItem("complaints", JSON.stringify(complaints));
+
+        alert("✅ Complaint submitted successfully!");
+
+        // Reset form and clear address display
+        document.querySelector(".complaint-form").reset();
+        document.getElementById('addressDisplay').innerText = "";
+        document.getElementById('address').value = "";
+        if (marker) map.removeLayer(marker);
+      };
+
+      reader.readAsDataURL(imageInput.files[0]);
+    }
+  </script>
+
+</body>
+</html>
